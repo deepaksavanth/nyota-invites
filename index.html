@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Animated WhatsApp Invitations</title>
+<meta name="description" content="Make an animated invitation for weddings, engagements, housewarmings and birthdays. Preview free.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1 id="brand"></h1>
+  <p>Animated invitations for WhatsApp. Type your details and watch the preview, free.</p>
+</header>
+<main>
+  <canvas id="card" width="1080" height="1920" aria-label="Invitation preview"></canvas>
+  <div class="panel">
+    <div id="form"></div>
+    <h3>Get it without the watermark</h3>
+    <a class="btn green" id="orderVideo" target="_blank" rel="noopener"></a>
+    <a class="btn green" id="orderImage" target="_blank" rel="noopener"></a>
+    <p id="status"></p>
+    <a class="btn" id="pay" hidden></a>
+    <p id="upiText"></p>
+    <p><small>Send the order on WhatsApp first. Pay by UPI, share the payment screenshot in the same chat, and we send your file. Your details go only to us, inside your WhatsApp message.</small></p>
+  </div>
+</main>
+<footer>Designs are original. Spelling is printed exactly as you type it, so please check names and dates.</footer>
+<script src="config.js"></script>
+<script src="invite.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+$("brand").textContent = CONFIG.brand;
+
+function updateLinks() {
+  const data = readForm();
+  for (const [id, type, price] of [["orderVideo", "Video", CONFIG.priceVideo], ["orderImage", "Image", CONFIG.priceImage]]) {
+    const msg = `Hi ${CONFIG.brand}, I want the ${type} invite (₹${price}) for ${data.name1}${data.name2 ? " & " + data.name2 : ""}, ${data.date}.\n\nCODE:${encodeOrder(data)}`;
+    $(id).textContent = `Order ${type.toLowerCase()} invite · ₹${price}`;
+    if (CONFIG.whatsapp) $(id).href = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg)}`;
+  }
+}
+
+function showPayment(price) {
+  if (!CONFIG.whatsapp) { $("status").textContent = "Ordering is not switched on yet."; return; }
+  if (!CONFIG.upi) return;
+  $("pay").hidden = false;
+  $("pay").textContent = `Pay ₹${price} by UPI`;
+  $("pay").href = `upi://pay?pa=${encodeURIComponent(CONFIG.upi)}&pn=${encodeURIComponent(CONFIG.payee || CONFIG.brand)}&am=${price}&cu=INR`;
+  $("upiText").textContent = `On a computer? Pay ₹${price} to UPI ID: ${CONFIG.upi}`;
+}
+
+buildForm($("form"), updateLinks);
+updateLinks();
+$("orderVideo").addEventListener("click", () => showPayment(CONFIG.priceVideo));
+$("orderImage").addEventListener("click", () => showPayment(CONFIG.priceImage));
+animate($("card"), { watermark: true, brand: CONFIG.brand });
+</script>
+</body>
+</html>
