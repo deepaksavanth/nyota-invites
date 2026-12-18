@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shop Festival Poster Maker - New Year &amp; Sankranti wishes with your shop name</title>
+<meta name="description" content="Make a New Year, Sankranti, Christmas or Republic Day greeting poster with your shop name and phone number. Free preview, Telugu and English.">
+<style>
+body{margin:0;font-family:'Segoe UI','Nirmala UI',sans-serif;background:#15070a;color:#fff6e3}
+main{max-width:900px;margin:auto;padding:16px;display:flex;flex-wrap:wrap;gap:20px}
+h1{width:100%;margin:0;color:#f4c35a;font-size:1.5rem}
+form,.view{flex:1;min-width:280px}
+label{display:block;margin:10px 0 4px;font-size:.9rem}
+input,select{width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #6b3a44;background:#2a1116;color:#fff;font-size:1rem}
+canvas{width:100%;height:auto;border-radius:10px}
+a.btn{display:block;text-align:center;margin-top:12px;padding:13px;border-radius:8px;background:#25d366;color:#04210f;font-weight:700;text-decoration:none}
+a.pay{background:#f4c35a;color:#2a0309}
+small{display:block;margin-top:8px;opacity:.8}
+</style>
+</head>
+<body>
+<main>
+<h1>Festival wishes poster with your shop name</h1>
+<form id="f" onsubmit="return false">
+<label for="festival">Festival</label><select id="festival"></select>
+<label for="lang">Language</label><select id="lang"><option value="te">తెలుగు</option><option value="en">English</option></select>
+<label for="theme">Colour</label><select id="theme"><option value="maroon">Maroon</option><option value="navy">Navy</option><option value="green">Green</option></select>
+<label for="shop">Shop / business name</label><input id="shop" maxlength="40" placeholder="Sri Lakshmi Kirana Stores">
+<label for="message">Message (optional)</label><input id="message" maxlength="60" placeholder="Thank you for your support">
+<label for="address">Area / address (optional)</label><input id="address" maxlength="60">
+<label for="phone">Shop phone number (optional)</label><input id="phone" maxlength="30" inputmode="tel">
+<a class="btn" id="order" target="_blank" rel="noopener">Order without watermark on WhatsApp</a>
+<a class="btn pay" id="pay1">Pay ₹99 (one poster) by UPI</a>
+<a class="btn pay" id="pay4">Pay ₹249 (all four festivals) by UPI</a>
+<small id="upitext"></small>
+<small>Preview is free. After payment, send your order message and payment screenshot; the clean image is sent to you on WhatsApp.</small>
+</form>
+<div class="view"><canvas id="c"></canvas></div>
+</main>
+<script src="config.js"></script>
+<script src="poster.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const KEYS = ["festival", "lang", "theme", "shop", "message", "address", "phone"];
+for (const k in FESTIVALS) $("festival").add(new Option(FESTIVALS[k].label, k));
+const upi = amt => "upi://pay?pa=" + encodeURIComponent(CONFIG.upi) + "&pn=" + encodeURIComponent(CONFIG.payee || CONFIG.brand) + "&am=" + amt + "&cu=INR&tn=" + encodeURIComponent("Festival poster");
+$("pay1").href = upi(99); $("pay4").href = upi(249);
+$("upitext").textContent = "UPI ID: " + CONFIG.upi;
+function update() {
+  const d = {}; KEYS.forEach(k => d[k] = $(k).value.trim());
+  drawPoster($("c"), d, true);
+  const code = btoa(unescape(encodeURIComponent(JSON.stringify(d))));
+  const msg = "Poster order\nShop: " + (d.shop || "-") + "\nFestival: " + FESTIVALS[d.festival].label + "\n\nCODE:" + code;
+  $("order").href = "https://wa.me/" + CONFIG.whatsapp + "?text=" + encodeURIComponent(msg);
+}
+$("f").addEventListener("input", update);
+update();
+</script>
+</body>
+</html>
