@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QR Menu and Price List for your shop | Nyota Studio</title>
+<meta name="description" content="QR code menu or price list for tiffin centres, salons, tailors and shops. Free preview, Telugu and English.">
+<style>
+body{margin:0;font-family:'Segoe UI','Nirmala UI',sans-serif;background:#f6f1e7;color:#2b1a10}
+main{max-width:900px;margin:auto;padding:16px;display:flex;flex-wrap:wrap;gap:20px;justify-content:center}
+h1{width:100%;margin:0;font-size:1.4rem}
+form{flex:1;min-width:280px}
+label{display:block;margin:10px 0 4px}
+input,textarea{width:100%;box-sizing:border-box;padding:10px;border:1px solid #c9b99b;border-radius:8px;font:inherit}
+.card{flex:1;min-width:280px;max-width:420px;align-self:flex-start;background:#fff;border-radius:14px;padding:18px;border-top:10px solid #8a1c2b;position:relative}
+.card h2{margin:0;text-align:center;color:#8a1c2b}
+.card p{text-align:center;margin:4px 0 14px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px dashed #d8cbb0}
+.row b{white-space:nowrap}
+.cat{font-weight:700;margin-top:14px;color:#8a1c2b}
+.mark{position:absolute;top:45%;left:0;right:0;text-align:center;transform:rotate(-30deg);font-size:2rem;font-weight:700;opacity:.18;pointer-events:none}
+a.btn{display:block;text-align:center;margin-top:12px;padding:13px;border-radius:8px;background:#25d366;color:#04210f;font-weight:700;text-decoration:none}
+a.pay{background:#f4c35a}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1 id="h">QR menu / price list for your shop</h1>
+<form id="f" onsubmit="return false">
+<p>Customers scan a QR at your counter and see your prices on their phone. <a href="menu.html?s=demo">See a sample</a></p>
+<label for="shop">Shop name</label><input id="shop" maxlength="40" placeholder="Sri Sai Tiffin Center">
+<label for="sub">Area / timings (optional)</label><input id="sub" maxlength="60">
+<label for="phone">Shop phone (optional)</label><input id="phone" maxlength="20" inputmode="tel">
+<label for="items">Items: one per line, as "name - price". A line without "-" is a heading.</label>
+<textarea id="items" rows="10"></textarea>
+<a class="btn" id="order" target="_blank" rel="noopener">Order my QR menu on WhatsApp</a>
+<a class="btn pay" id="pay">Pay ₹299 by UPI</a>
+<p id="upitext"></p>
+<p>₹299 includes your menu page and a printable QR poster. After payment, send your order message and payment screenshot.</p>
+</form>
+<div class="card" id="card"></div>
+</main>
+<script src="config.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+function el(tag, text, cls) { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; }
+function render(d, preview) {
+  const c = $("card"); c.textContent = "";
+  c.append(el("h2", d.shop || "Your Shop Name"), el("p", [d.sub, d.phone && "☎ " + d.phone].filter(Boolean).join(" • ")));
+  d.items.split("\n").map(s => s.trim()).filter(Boolean).forEach(line => {
+    const i = line.lastIndexOf("-");
+    if (i < 1) return c.append(el("div", line, "cat"));
+    const r = el("div", "", "row");
+    r.append(el("span", line.slice(0, i).trim()), el("b", "₹" + line.slice(i + 1).trim()));
+    c.append(r);
+  });
+  if (preview) c.append(el("div", "PREVIEW", "mark"));
+}
+const slug = new URLSearchParams(location.search).get("s");
+if (slug) {
+  $("f").hidden = $("h").hidden = true;
+  fetch("m-" + slug.replace(/[^a-z0-9-]/g, "") + ".json", { cache: "no-store" })
+    .then(r => { if (!r.ok) throw 0; return r.json(); })
+    .then(d => { document.title = d.shop + " - menu"; render(d, false); })
+    .catch(() => $("card").textContent = "Menu not found.");
+} else {
+  $("items").value = "Tiffins\nIdli - 30\nDosa - 40\nPoori - 45\nDrinks\nTea - 12\nCoffee - 15";
+  const update = () => {
+    const d = {}; ["shop", "sub", "phone", "items"].forEach(k => d[k] = $(k).value.trim());
+    render(d, true);
+    const code = btoa(unescape(encodeURIComponent(JSON.stringify(d))));
+    $("order").href = "https://wa.me/" + CONFIG.whatsapp + "?text=" + encodeURIComponent("QR menu order\nShop: " + (d.shop || "-") + "\n\nCODE:" + code);
+  };
+  $("pay").href = "upi://pay?pa=" + encodeURIComponent(CONFIG.upi) + "&pn=" + encodeURIComponent(CONFIG.payee || CONFIG.brand) + "&am=299&cu=INR&tn=" + encodeURIComponent("QR menu");
+  $("upitext").textContent = "UPI ID: " + CONFIG.upi;
+  $("f").addEventListener("input", update); update();
+}
+</script>
+</body>
+</html>
