@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Is the shop open? QR for your shop door | Nyota Studio</title>
+<style>
+body{margin:0;font-family:'Segoe UI','Nirmala UI',sans-serif;background:#f4f4f2;color:#1d1d1d}
+main{max-width:440px;margin:auto;padding:16px}
+label{display:block;margin:10px 0 4px}
+input,select{width:100%;box-sizing:border-box;padding:10px;border:1px solid #bbb;border-radius:8px;font:inherit}
+#card{margin-top:16px;border-radius:16px;padding:24px;text-align:center;color:#fff}
+#card h2{margin:0 0 6px}
+#card .big{font-size:2.4rem;font-weight:800;margin:10px 0}
+a.btn{display:block;text-align:center;margin-top:12px;padding:13px;border-radius:8px;background:#25d366;color:#04210f;font-weight:700;text-decoration:none}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<div id="card"></div>
+<form id="f" onsubmit="return false">
+<p>Customers scan a QR on your shutter and see if you are open, your timings and your holidays.</p>
+<label for="shop">Shop name</label><input id="shop" maxlength="40" placeholder="Sri Sai Tailors">
+<label for="open">Opens at</label><input id="open" type="time" value="09:00">
+<label for="close">Closes at</label><input id="close" type="time" value="21:00">
+<label for="off">Weekly off</label><select id="off"></select>
+<label for="from">Holiday from (optional)</label><input id="from" type="date">
+<label for="to">Holiday to</label><input id="to" type="date">
+<label for="note">Holiday note</label><input id="note" maxlength="60" placeholder="Gone to village for Sankranti">
+<a class="btn" id="order" target="_blank" rel="noopener">Order my shop QR on WhatsApp</a>
+</form>
+</main>
+<script src="config.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+function status(d, now) {
+  // shop time is always India time
+  const t = new Date(now.getTime() + 330 * 60000);
+  const date = t.toISOString().slice(0, 10), hm = t.toISOString().slice(11, 16);
+  if (d.from && date >= d.from && date <= (d.to || d.from)) return { open: false, why: d.note || "Holiday" };
+  const overnight = d.close <= d.open;
+  const early = overnight && hm < d.close; // still inside yesterday's shift
+  const day = (t.getUTCDay() + (early ? 6 : 0)) % 7;
+  if (d.off !== "" && Number(d.off) === day) return { open: false, why: "Weekly off" };
+  const open = overnight ? hm >= d.open || hm < d.close : hm >= d.open && hm < d.close;
+  return { open, why: open ? "Open till " + d.close : "Opens at " + d.open };
+}
+function render(d) {
+  const s = status(d, new Date()), c = $("card");
+  c.textContent = ""; c.style.background = s.open ? "#0f7a43" : "#a3202d";
+  const add = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; c.append(e); };
+  add("h2", d.shop || "Your Shop Name");
+  add("div", s.open ? "OPEN" : "CLOSED", "big");
+  add("div", s.why);
+  add("p", "Timings " + d.open + " - " + d.close + (d.off === "" ? "" : " • " + DAYS[d.off] + " off"));
+}
+const slug = new URLSearchParams(location.search).get("s");
+if (slug) {
+  $("f").hidden = true;
+  fetch("s-" + slug.replace(/[^a-z0-9-]/g, "") + ".json", { cache: "no-store" })
+    .then(r => { if (!r.ok) throw 0; return r.json(); })
+    .then(d => { render(d); setInterval(() => render(d), 30000); })
+    .catch(() => $("card").textContent = "Shop not found.");
+} else {
+  $("off").add(new Option("No weekly off", ""));
+  DAYS.forEach((n, i) => $("off").add(new Option(n, i)));
+  const update = () => {
+    const d = {}; ["shop", "open", "close", "off", "from", "to", "note"].forEach(k => d[k] = $(k).value.trim());
+    render(d);
+    const code = btoa(unescape(encodeURIComponent(JSON.stringify(d))));
+    $("order").href = "https://wa.me/" + CONFIG.whatsapp + "?text=" + encodeURIComponent("Shop QR order\nShop: " + (d.shop || "-") + "\n\nCODE:" + code);
+  };
+  $("f").addEventListener("input", update); update();
+}
+</script>
+</body>
+</html>
