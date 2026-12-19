@@ -22,8 +22,8 @@ a.btn{display:block;text-align:center;margin-top:12px;padding:13px;border-radius
 <form id="f" onsubmit="return false">
 <p>Customers scan a QR on your shutter and see if you are open, your timings and your holidays.</p>
 <label for="shop">Shop name</label><input id="shop" maxlength="40" placeholder="Sri Sai Tailors">
-<label for="open">Opens at</label><input id="open" type="time" value="09:00">
-<label for="close">Closes at</label><input id="close" type="time" value="21:00">
+<label for="open">Opens at</label><select id="open"></select>
+<label for="close">Closes at</label><select id="close"></select>
 <label for="off">Weekly off</label><select id="off"></select>
 <label for="from">Holiday from (optional)</label><input id="from" type="date">
 <label for="to">Holiday to</label><input id="to" type="date">
@@ -35,6 +35,7 @@ a.btn{display:block;text-align:center;margin-top:12px;padding:13px;border-radius
 <script>
 const $ = id => document.getElementById(id);
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const ampm = v => { const [h, m] = v.split(":").map(Number); return (h % 12 || 12) + ":" + String(m).padStart(2, "0") + (h < 12 ? " AM" : " PM"); };
 function status(d, now) {
   // shop time is always India time
   const t = new Date(now.getTime() + 330 * 60000);
@@ -45,7 +46,7 @@ function status(d, now) {
   const day = (t.getUTCDay() + (early ? 6 : 0)) % 7;
   if (d.off !== "" && Number(d.off) === day) return { open: false, why: "Weekly off" };
   const open = overnight ? hm >= d.open || hm < d.close : hm >= d.open && hm < d.close;
-  return { open, why: open ? "Open till " + d.close : "Opens at " + d.open };
+  return { open, why: open ? "Open till " + ampm(d.close) : "Opens at " + ampm(d.open) };
 }
 function render(d) {
   const s = status(d, new Date()), c = $("card");
@@ -54,7 +55,7 @@ function render(d) {
   add("h2", d.shop || "Your Shop Name");
   add("div", s.open ? "OPEN" : "CLOSED", "big");
   add("div", s.why);
-  add("p", "Timings " + d.open + " - " + d.close + (d.off === "" ? "" : " • " + DAYS[d.off] + " off"));
+  add("p", "Timings " + ampm(d.open) + " - " + ampm(d.close) + (d.off === "" ? "" : " • " + DAYS[d.off] + " off"));
 }
 const slug = new URLSearchParams(location.search).get("s");
 if (slug) {
@@ -64,6 +65,11 @@ if (slug) {
     .then(d => { render(d); setInterval(() => render(d), 30000); })
     .catch(() => $("card").textContent = "Shop not found.");
 } else {
+  for (let i = 0; i < 48; i++) {
+    const v = String(i >> 1).padStart(2, "0") + (i % 2 ? ":30" : ":00");
+    ["open", "close"].forEach(k => $(k).add(new Option(ampm(v), v)));
+  }
+  $("open").value = "09:00"; $("close").value = "21:00";
   $("off").add(new Option("No weekly off", ""));
   DAYS.forEach((n, i) => $("off").add(new Option(n, i)));
   const update = () => {
