@@ -10,6 +10,7 @@
 <meta property="og:description" content="Free preview in Telugu or English.">
 <meta property="og:image" content="https://deepaksavanth.github.io/nyota-invites/og-poster.png">
 <meta name="description" content="Make a New Year, Sankranti, Christmas or Republic Day greeting poster with your shop name and phone number. Free preview, Telugu and English.">
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Mandali&family=Playfair+Display:wght@700&family=Poppins:wght@500;600;700&family=Ramabhadra&family=Ramaraja&display=swap" rel="stylesheet">
 <style>
 body{margin:0;font-family:'Segoe UI','Nirmala UI',sans-serif;background:#15070a;color:#fff6e3}
 main{max-width:900px;margin:auto;padding:16px;display:flex;flex-wrap:wrap;gap:20px}
@@ -29,7 +30,7 @@ small{display:block;margin-top:8px;opacity:.8}
 <form id="f" onsubmit="return false">
 <label for="festival">Festival</label><select id="festival"></select>
 <label for="lang">Language</label><select id="lang"><option value="te">తెలుగు</option><option value="en">English</option></select>
-<label for="theme">Colour</label><select id="theme"><option value="maroon">Maroon</option><option value="navy">Navy</option><option value="green">Green</option></select>
+<label for="theme">Colour</label><select id="theme"><option value="maroon">Maroon</option><option value="navy">Navy</option><option value="green">Green</option><option value="ivory">Ivory</option><option value="plum">Plum</option></select>
 <label for="shop">Shop / business name</label><input id="shop" maxlength="40" placeholder="Sri Lakshmi Kirana Stores">
 <label for="message">Message (optional)</label><input id="message" maxlength="60" placeholder="Thank you for your support">
 <label for="address">Area / address (optional)</label><input id="address" maxlength="60">
@@ -60,6 +61,8 @@ function update() {
 }
 $("f").addEventListener("input", update);
 update();
+loadPosterFonts().then(update);
+if (document.fonts) document.fonts.addEventListener("loadingdone", update);
 </script>
 </body>
 </html>
